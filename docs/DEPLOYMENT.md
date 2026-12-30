@@ -65,9 +65,15 @@ lsusb -t                                          # the camera's line must say 5
 ros2 launch orbbec_camera gemini_330_series.launch.py \
   color_width:=1280 color_height:=720 color_fps:=30 \
   enable_depth:=false enable_point_cloud:=false
-ros2 topic hz /camera/color/image_raw             # about 30 Hz
+ros2 topic hz /camera/color/camera_info          # about 30 Hz (one per image; see below)
 ros2 topic echo --once /camera/color/camera_info  # note K (intrinsics) and D (distortion)
 ```
+
+- **Do not measure the image rate with `ros2 topic hz /camera/color/image_raw`.** It subscribes
+  best effort, and a 1280x720 frame (about 2.7 MB) is far larger than DDS's default socket buffer,
+  so it reports 1-3 Hz while a reliable subscriber receives 30 Hz. `camera_info` is published
+  with every frame and is small, so its rate is the camera's. `ur30_ibvs` subscribes reliable
+  for the same reason.
 
 - 480M means a USB2 link: try another cable or port. Many USB-C cables are USB2 only.
 - Do not run ROS nodes with `sudo` to get around a missing udev rule.
@@ -233,7 +239,7 @@ for the JetPack 7.2.1 real-time kernel before installing it.
 ```bash
 docker compose up -d camera
 # exec skips the entrypoint, so go through it to get ROS on the PATH
-docker compose exec camera /entrypoint.sh ros2 topic hz /camera/color/image_raw
+docker compose exec camera /entrypoint.sh ros2 topic hz /camera/color/camera_info   # about 30 Hz
 ```
 
 ### Watching from the laptop

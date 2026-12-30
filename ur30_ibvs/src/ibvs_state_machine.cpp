@@ -193,8 +193,12 @@ IbvsStateMachine::IbvsStateMachine()
   info_sub_ = create_subscription<sensor_msgs::msg::CameraInfo>(
     params_.camera_info_topic, rclcpp::SensorDataQoS(),
     [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) {onCameraInfo(msg);});
+  // Reliable, not SensorDataQoS: a 1280x720 frame is about 2.7 MB, far larger than DDS's default
+  // socket buffer, and a best-effort reader drops the whole frame when any fragment is lost.
+  // Measured on the Gemini 335Lg: best effort received 3 Hz, reliable 30 Hz. Depth 1 keeps
+  // only the newest frame. Both the camera driver and the Gazebo bridge publish reliable.
   image_sub_ = create_subscription<sensor_msgs::msg::Image>(
-    params_.image_topic, rclcpp::SensorDataQoS(),
+    params_.image_topic, rclcpp::QoS(1).reliable(),
     [this](const sensor_msgs::msg::Image::ConstSharedPtr msg) {onImage(msg);});
   joint_state_sub_ = create_subscription<sensor_msgs::msg::JointState>(
     params_.joint_states_topic, rclcpp::SensorDataQoS(),

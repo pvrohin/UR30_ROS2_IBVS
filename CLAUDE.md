@@ -180,6 +180,9 @@ percent of a CPU and camera frame stalls on modest machines), and the IBVS pipel
 `/controller_manager/switch_controller`. Twists go to `/servo_node/delta_twist_cmds`; Servo drops commands
 older than 0.1 s, so the node publishes at 50 Hz and sends a zero twist when no new image arrives.
 Servo ignores twists below roughly 0.5-1 mm/s, which limits the residual lateral error to about 1 mm.
+The image subscription is reliable with depth 1, not `SensorDataQoS`: best effort received only about
+3 Hz of the camera's 2.7 MB frames (30 Hz reliable). For the same reason `ros2 topic hz` on
+`image_raw` under-reports; check the rate on `camera_info` instead.
 Pass `use_sim_time` consistently: true for every node in Gazebo, false on the real robot (no `/clock`).
 
 On the real robot (`ur30_real_bringup`) the driver starts `scaled_joint_trajectory_controller` and loads
